@@ -97,7 +97,7 @@ case "$1" in
     # and esp_cloud's peer reaches the backend gateway at $CONTAINER:8001.
     docker run -d \
       --name "$CONTAINER" \
-      --network "$CLOUD_NETWORK" \
+      --network "name=$CLOUD_NETWORK,gw-priority=1" \
       --shm-size=1g \
       -p 127.0.0.1:$SIM_HOST_PORT:8080 \
       -p 127.0.0.1:$BACKEND_HOST_PORT:8001 \
@@ -113,6 +113,8 @@ case "$1" in
       "$IMAGE" >/dev/null
     # Attach the agent-facing network second (eth1) so backend_proxy.mjs only
     # binds port 8001 on loopback and $CLOUD_NETWORK (eth0), never $SIM_NETWORK.
+    # gw-priority above (Docker 28+) keeps that order across a container restart
+    # and sends the published ports to eth0.
     docker network connect "$NETWORK" "$CONTAINER"
 
     wait_for_healthz
